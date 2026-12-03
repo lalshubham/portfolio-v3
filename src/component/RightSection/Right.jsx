@@ -1,7 +1,7 @@
 import './style.css'
 import useWindowWidth from '../../hooks/useWindowWidth'
 import { useContext } from 'react'
-import { Context } from '../../Provider'
+import { Context } from '../../Context'
 import { photo } from '../../data/photo'
 import { graphic } from '../../data/graphic'
 import useRearrangedImg from '../../hooks/useRearrangedImg'

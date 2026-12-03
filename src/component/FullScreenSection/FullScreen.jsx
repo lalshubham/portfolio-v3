@@ -1,79 +1,46 @@
 import './style.css'
-import { useContext, useEffect, useMemo, useState } from 'react'
-import { Context } from '../../Provider'
+import { useContext, useMemo } from 'react'
+import { Context } from '../../Context'
 import { photo } from '../../data/photo'
 import { graphic } from '../../data/graphic'
 
 const FullScreen = () => {
-    const { setShowMedia, mediaSrc, setMediaSrc, } = useContext(Context);
-    const [currIndex, setCurrIndex] = useState(mediaSrc.id);
-    const [loading, setLoading] = useState(false);
+    const { setShowMedia, mediaSrc, setMediaSrc } = useContext(Context);
 
     const revPhotoArr = useMemo(() => [...photo].reverse(), []);
     const revGraphicArr = useMemo(() => [...graphic].reverse(), []);
 
+    const isPhoto = mediaSrc.category === "photo";
+    const activeArr = isPhoto ? revPhotoArr : revGraphicArr;
+    const isAtPrevLimit = mediaSrc.id >= activeArr.length - 1;
+    const isAtNextLimit = mediaSrc.id <= 0;
+
+    const updateMedia = (nextIndex) => {
+        const item = activeArr[nextIndex];
+        setMediaSrc({
+            id: nextIndex,
+            category: mediaSrc.category,
+            type: item.video ? "video" : "image",
+            src: item.video || item.image
+        });
+    };
+
     const handlePrev = () => {
-        if (mediaSrc.category === "photo") {
-            if (currIndex >= photo.length - 1) return;
-            setCurrIndex(prev => prev + 1);
-            setLoading(true);
-        }
-        else {
-            if (currIndex >= graphic.length - 1) return
-            setCurrIndex(prev => prev + 1);
-            setLoading(true);
-        }
+        if (isAtPrevLimit) return;
+        updateMedia(mediaSrc.id + 1);
     };
 
     const handleNext = () => {
-        if (currIndex <= 0) return
-        setCurrIndex(prev => prev - 1);
-        setLoading(true);
-    }
-
-    useEffect(() => {
-        if (currIndex !== mediaSrc.id) {
-            if (mediaSrc.category === "photo") {
-                if (currIndex !== 51) {
-                    setMediaSrc({
-                        id: currIndex,
-                        category: "photo",
-                        type: "image",
-                        src: revPhotoArr[currIndex].image
-                    });
-                }
-                else {
-                    setMediaSrc({
-                        id: currIndex,
-                        category: "photo",
-                        type: "video",
-                        src: revPhotoArr[currIndex].video
-                    });
-                }
-            }
-            else {
-                setMediaSrc({
-                    id: currIndex,
-                    category: "graphic",
-                    type: "image",
-                    src: revGraphicArr[currIndex].image
-                });
-            }
-            setLoading(false);
-        }
-    }, [currIndex, mediaSrc.id, mediaSrc.category, setMediaSrc, revPhotoArr, revGraphicArr]);
+        if (isAtNextLimit) return;
+        updateMedia(mediaSrc.id - 1);
+    };
 
     return (
         <div className="view__image">
             <div
                 className="close__button"
                 onClick={() => {
-                    setMediaSrc({
-                        id: null,
-                        category: "",
-                        type: "",
-                        src: ""
-                    });
+                    setMediaSrc({ id: null, category: "", type: "", src: "" });
                     setShowMedia(false);
                 }}
             >
@@ -81,20 +48,16 @@ const FullScreen = () => {
             </div>
             <div className="prev-next__container">
                 <button
-                    className={`prev__btn ${mediaSrc.category === "photo" ? (
-                        currIndex >= photo.length - 1 && "hidden"
-                    ) : currIndex >= graphic.length - 1 && "hidden"}`}
+                    className={`prev__btn ${isAtPrevLimit ? "hidden" : ""}`}
                     onClick={handlePrev}
-                    disabled={mediaSrc.category === "photo" ? (
-                        currIndex >= photo.length - 1
-                    ) : currIndex >= graphic.length - 1}
+                    disabled={isAtPrevLimit}
                 >
                     Prev
                 </button>
                 <button
-                    className={`next__btn ${currIndex <= 0 && "hidden"}`}
+                    className={`next__btn ${isAtNextLimit ? "hidden" : ""}`}
                     onClick={handleNext}
-                    disabled={currIndex <= 0}
+                    disabled={isAtNextLimit}
                 >
                     Next
                 </button>
@@ -106,16 +69,18 @@ const FullScreen = () => {
                         <path d="M15 8a7.002 7.002 0 00-7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke"></path>
                     </svg>
                 </div>
-                {!loading && (
-                    mediaSrc.category === "photo" ? mediaSrc.type === "image" ? (
+                {isPhoto ? (
+                    mediaSrc.type === "image" ? (
                         <img src={mediaSrc.src} alt="" />
                     ) : (
                         <video src={mediaSrc.src} autoPlay loop controls></video>
-                    ) : mediaSrc.category === "graphic" && <img src={mediaSrc.src} alt="" />
+                    )
+                ) : (
+                    mediaSrc.category === "graphic" && <img src={mediaSrc.src} alt="" />
                 )}
             </div>
         </div>
-    )
-}
+    );
+};
 
-export default FullScreen
+export default FullScreen;
